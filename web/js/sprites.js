@@ -218,16 +218,9 @@
       for (let i = 0; i < 12; i++) {
         ctx.fillStyle = 'rgba(255,212,118,0.68)'; ctx.fillRect(trainX + 18 + i * 52, 358, 34, 26);
       }
-      // Station roof truss & clear overhead sodium lights
+      // Station roof truss beam (dynamic swinging pendulum lamps drawn by engine.js!)
       ctx.fillStyle = '#0d1220'; ctx.fillRect(0, 32, W, 24);
-      for (let x = 160; x < W; x += 280) {
-        ctx.fillStyle = '#24304a'; ctx.fillRect(x - 3, 56, 6, 56);
-        ctx.fillStyle = '#ffe092'; ctx.fillRect(x - 34, 112, 68, 7);
-        const lg = ctx.createLinearGradient(x, 119, x, FLOOR);
-        lg.addColorStop(0, 'rgba(255,212,120,0.16)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.moveTo(x - 36, 119); ctx.lineTo(x + 36, 119); ctx.lineTo(x + 150, FLOOR); ctx.lineTo(x - 150, FLOOR); ctx.closePath(); ctx.fill();
-      }
+      ctx.fillStyle = '#1f2b44'; ctx.fillRect(0, 54, W, 3);
     }
 
     // Crisp neon signs
@@ -478,8 +471,12 @@
       ctx.translate(0, -24);
       ctx.rotate(f * (1 - p.rolling / RZ.PHYSICS.ROLL_TIME) * Math.PI * 2);
       ctx.translate(0, 24);
+    } else {
+      ctx.rotate(p.lean || 0);
     }
-    ctx.scale(1.30, 1.30);
+    const sx = (p.scaleX || 1) * 1.30;
+    const sy = (p.scaleY || 1) * 1.30;
+    ctx.scale(sx, sy);
 
     const moving = Math.abs(p.vx) > 25 && p.onGround && p.rolling <= 0;
     const stride = moving ? Math.sin(time * 18) * 8 : 0;
@@ -660,6 +657,35 @@
       ctx.fillStyle = '#ffbe40'; ctx.font = '900 10px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText('STUN', 0, -56);
     }
 
+    ctx.restore();
+  };
+
+  // Draw tumbling ragdoll corpse with real angle & grounded slide
+  RZ.drawCorpse = function (ctx, c) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.angle);
+    const pal = {
+      grunt: '#3a2d48', gunner: '#2c3d52', shotgun: '#4f242c', shield: '#1e3952',
+      sniper: '#301f4a', assassin: '#521022', boss_roux: '#1e0b16', boss_mercer: '#efe9e4'
+    }[c.type] || '#2c293f';
+    const trim = {
+      grunt: '#ff708e', gunner: '#ffbe40', shotgun: '#ff5d38', shield: '#6ec9ff',
+      sniper: '#f094ff', assassin: '#ff2952', boss_roux: '#ff2952', boss_mercer: '#d91640'
+    }[c.type] || '#ff2952';
+
+    // Body slab + head + limbs tumbling naturally!
+    ctx.fillStyle = pal; ctx.strokeStyle = trim; ctx.lineWidth = 1.4;
+    ctx.fillRect(-19, -8, 28, 15); ctx.strokeRect(-19, -8, 28, 15);
+    // Legs trailing
+    ctx.strokeStyle = c.type === 'boss_mercer' ? '#1e1928' : '#14111e'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-19, -3); ctx.lineTo(-32, -8); ctx.moveTo(-19, 3); ctx.lineTo(-30, 10); ctx.stroke();
+    // Head
+    ctx.fillStyle = c.type === 'boss_roux' ? '#f5eef0' : '#dcb9a2';
+    ctx.beginPath(); ctx.arc(16, -1, 7.5, 0, Math.PI * 2); ctx.fill();
+    // Dark crimson wound streak across torso
+    ctx.fillStyle = '#c40f33';
+    ctx.fillRect(-6, -10, 5, 19);
     ctx.restore();
   };
 

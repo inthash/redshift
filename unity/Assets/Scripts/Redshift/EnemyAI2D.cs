@@ -121,8 +121,15 @@ namespace Redshift
                 return;
             }
             Alive = false;
-            _gm.Hitstop(IsBoss ? 0.20f : 0.055f);
-            _gm.AddShake(IsBoss ? 0.42f : 0.16f);
+            _gm.ComboCount++; _gm.ComboTimer = 2.6f;
+            _gm.Hitstop(IsBoss ? 0.20f : 0.058f);
+            _gm.AddShake(IsBoss ? 0.42f : 0.18f);
+            _gm.ZoomPunch(IsBoss ? 0.42f : 0.22f);
+            _gm.DisturbLamps(Center, hitDir.x * 2.5f);
+            _gm.SpawnCorpse(Center, hitDir, Type);
+            _gm.SpawnSlashLine(Center, Mathf.Atan2(hitDir.y, hitDir.x) * Mathf.Rad2Deg, Palette.PaperWhite);
+            _gm.SpawnRing(Center, Palette.BloodCrimson, 6.5f);
+            if (_gm.ComboCount >= 2) _gm.SpawnFloatingText(Center + Vector2.up * 1.15f, $"CHAIN x{_gm.ComboCount}!", Palette.SodiumAmber);
             _gm.AlertNearby(Center, 5.5f);
             if (!string.IsNullOrEmpty(label) && label != "STRIKE")
                 _gm.SpawnFloatingText(Center + Vector2.up * 0.7f, label, Palette.SodiumAmber);
@@ -248,6 +255,7 @@ namespace Redshift
         private void FireWeapon(Vector2 pPos)
         {
             Vector2 dir = (pPos - Center).normalized;
+            _gm.SpawnShellCasing(Center, Mathf.Sign(dir.x), Type == "shotgun");
             if (Type == "shotgun")
             {
                 DarksynthAudio.Instance?.PlaySfx("shotgun");

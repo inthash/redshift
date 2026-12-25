@@ -171,12 +171,14 @@ namespace Redshift
         public readonly List<ThrowableItem> Props = new List<ThrowableItem>();
         public readonly List<EnemyAI2D> Enemies = new List<EnemyAI2D>();
         public readonly List<Bullet2D> Bullets = new List<Bullet2D>();
+        public readonly List<PendulumLamp> Lamps = new List<PendulumLamp>();
 
         // Run & SL-09 state
         public float Chrono = 100f;
         public bool SlowmoActive;
         public float RunTime;
-        public int Deaths, Deflects, StyleHits;
+        public int Deaths, Deflects, StyleHits, ComboCount;
+        public float ComboTimer;
         public bool RoomCleared;
         public string EndingKind;
         public bool Rewinding;
@@ -188,7 +190,10 @@ namespace Redshift
         private ColorAdjustments _colorAdj;
         private float _hitstop;
         private float _shake;
+        private float _camZoom = 4.5f;
+        private float _camZoomTarget = 4.5f;
         private Vector3 _camBasePos;
+        private Vector3 _camOffset;
         private float _rewindTimer;
         private string _rewindMsg;
         private ParticleSystem _rainPs;
@@ -342,13 +347,79 @@ namespace Redshift
 
         public void Hitstop(float realSeconds) => _hitstop = Mathf.Max(_hitstop, realSeconds);
         public void AddShake(float amount) => _shake = Mathf.Max(_shake, amount);
+        public void ZoomPunch(float orthoDelta = 0.25f) => _camZoomTarget = Mathf.Min(_camZoomTarget, 4.5f - orthoDelta);
+
+        public void DisturbLamps(Vector2 pos, float impulse, float radius = 3.5f)
+        {
+            foreach (var l in Lamps)
+                if (l != null && Vector2.Distance(pos, l.transform.position) < radius)
+                    l.Impulse(impulse);
+        }
+
+        public void SpawnSlashLine(Vector2 pos, float degAngle, Color col)
+        {
+            var go = MakeRect("SlashLine", pos.x - 3f, pos.y - 0.03f, 6f, 0.06f, col, 15);
+            go.transform.rotation = Quaternion.Euler(0, 0, degAngle);
+            go.AddComponent<FlashFX>().Life = 0.16f;
+        }
+
+        public void SpawnRing(Vector2 pos, Color col, float expand = 5.5f)
+        {
+            var go = MakeRect("Ring", pos.x - 0.2f, pos.y - 0.2f, 0.4f, 0.4f, col, 13, RuntimeSprites.SoftGlow);
+            var fx = go.AddComponent<FlashFX>(); fx.Life = 0.28f; fx.Expand = expand;
+        }
+
+        public void SpawnCorpse(Vector2 pos, Vector2 dir, string type)
+        {
+            Color body = type == "boss_mercer" ? Palette.ClinicIvory : type == "assassin" ? Palette.BloodDark : Palette.SlateWall;
+            var root = new GameObject("Corpse_" + type);
+            root.transform.SetParent(WorldRoot);
+            root.transform.position = pos;
+            var b = MakeRect("Torso", 0, 0, 0.62f, 0.28f, body, 3);
+            b.transform.SetParent(root.transform, false); b.transform.localPosition = Vector3.zero;
+            var h = MakeRect("Head", 0, 0, 0.24f, 0.24f, type == "boss_roux" ? Palette.PaperWhite : Palette.Hex("#DCBAA3"), 4, RuntimeSprites.Circle);
+            h.transform.SetParent(root.transform, false); h.transform.localPosition = new Vector3(0.42f, 0f, 0f);
+            var w = MakeRect("Wound", 0, 0, 0.08f, 0.30f, Palette.BloodCrimson, 5);
+            w.transform.SetParent(root.transform, false); w.transform.localPosition = new Vector3(0.08f, 0f, 0f);
+            var db = root.AddComponent<PhysicsDebris2D>();
+            db.Init(dir.normalized * UnityEngine.Random.Range(5.5f, 9f) + Vector2.up * UnityEngine.Random.Range(3f, 5.5f),
+                (dir.x >= 0 ? -1f : 1f) * UnityEngine.Random.Range(420f, 820f), 0.14f, this, true, false, -1f);
+        }
+
+        public void SpawnFlyingDoor(Vector2 pos, float dir)
+        {
+            var go = MakeRect("FlyingDoor", pos.x - 0.1f, pos.y - 0.55f, 0.22f, 1.1f, Palette.WoodDoor, 6);
+            var db = go.AddComponent<PhysicsDebris2D>();
+            db.Init(new Vector2(dir * 11f, 2.2f), -dir * 680f, 0.28f, this, false, true, 1.8f);
+        }
+
+        public void SpawnShellCasing(Vector2 pos, float dir, bool shotgun)
+        {
+            var go = MakeRect("Casing", pos.x, pos.y, 0.14f, 0.06f, shotgun ? Palette.BloodCrimson : Palette.SodiumAmber, 4);
+            var db = go.AddComponent<PhysicsDebris2D>();
+            db.Init(new Vector2(-dir * UnityEngine.Random.Range(1.4f, 2.8f), UnityEngine.Random.Range(2.4f, 4.2f)), UnityEngine.Random.Range(-720f, 720f), 0.03f, this, false, false, -1f);
+            db.Restitution = 0.52f;
+        }
+
+        public void SpawnGlassShards(Vector2 pos, float dir)
+        {
+            DarksynthAudio.Instance?.PlaySfx("glass");
+            for (int i = 0; i < 14; i++)
+            {
+                var go = MakeRect("Shard", pos.x, pos.y + UnityEngine.Random.Range(-0.8f, 0.8f), 0.18f, 0.09f, Palette.FreezerBlue, 5);
+                var db = go.AddComponent<PhysicsDebris2D>();
+                db.Init(new Vector2(dir * UnityEngine.Random.Range(1.8f, 6.2f), UnityEngine.Random.Range(-1f, 3.8f)), UnityEngine.Random.Range(-800f, 800f), 0.04f, this, false, false, -1f);
+                db.Restitution = 0.44f;
+            }
+            AlertNearby(pos, 7.5f);
+        }
 
         private void ClearWorld()
         {
             if (WorldRoot != null) Destroy(WorldRoot.gameObject);
             WorldRoot = new GameObject("WorldRoot").transform;
             Solids.Clear(); Doors.Clear(); GlassPanes.Clear(); Lasers.Clear();
-            Barrels.Clear(); Props.Clear(); Enemies.Clear(); Bullets.Clear();
+            Barrels.Clear(); Props.Clear(); Enemies.Clear(); Bullets.Clear(); Lamps.Clear();
             _exitGlow = null; Player = null;
         }
 
@@ -471,6 +542,20 @@ namespace Redshift
                 var ai = ego.AddComponent<EnemyAI2D>();
                 ai.Init(e, this);
                 Enemies.Add(ai);
+            }
+
+            // Pendulum swinging overhead lamps!
+            if (!lvl.hub && lvl.theme != LevelTheme.Clinic)
+            {
+                Color lCol = lvl.theme == LevelTheme.Storage ? Palette.FreezerBlue : lvl.theme == LevelTheme.Arcade ? Palette.ArcadeMagenta : Palette.SodiumAmber;
+                foreach (float lx in new[] { 3.0f, 6.8f, 10.6f, 13.8f })
+                {
+                    var lg = new GameObject("Lamp_" + lx);
+                    lg.transform.SetParent(WorldRoot);
+                    var pl = lg.AddComponent<PendulumLamp>();
+                    pl.Init(new Vector2(lx, 8.6f), lCol, UnityEngine.Random.Range(-0.08f, 0.08f));
+                    Lamps.Add(pl);
+                }
             }
 
             // Player Kai
@@ -690,17 +775,30 @@ namespace Redshift
         {
             if (RedshiftInput.MuteDown) DarksynthAudio.Instance?.ToggleMute();
 
+            // Dynamic camera look-ahead toward mouse/player + micro zoom punch!
+            _camZoom = Mathf.Lerp(_camZoom, _camZoomTarget, Mathf.Clamp01(Time.unscaledDeltaTime * 12f));
+            _camZoomTarget = Mathf.Lerp(_camZoomTarget, 4.5f, Mathf.Clamp01(Time.unscaledDeltaTime * 6f));
+            MainCam.orthographicSize = _camZoom;
+            if (State == GameState.Playing && Player != null)
+            {
+                Vector2 mw = RedshiftInput.MouseWorld(MainCam);
+                Vector3 tgtOff = new Vector3(Mathf.Clamp((mw.x - Player.Center.x) * 0.04f, -0.35f, 0.35f), Mathf.Clamp((mw.y - Player.Center.y) * 0.03f, -0.2f, 0.2f), 0);
+                _camOffset = Vector3.Lerp(_camOffset, tgtOff, Mathf.Clamp01(Time.unscaledDeltaTime * 6f));
+            }
+            else _camOffset = Vector3.zero;
+            if (ComboTimer > 0f) { ComboTimer -= Time.unscaledDeltaTime; if (ComboTimer <= 0f) ComboCount = 0; }
+
             // Camera shake decay
             if (_shake > 0.001f)
             {
-                MainCam.transform.position = _camBasePos + (Vector3)(UnityEngine.Random.insideUnitCircle * _shake);
+                MainCam.transform.position = _camBasePos + _camOffset + (Vector3)(UnityEngine.Random.insideUnitCircle * _shake);
                 _shake = Mathf.MoveTowards(_shake, 0f, Time.unscaledDeltaTime * 2.2f);
             }
             else if (State == GameState.Title)
             {
                 MainCam.transform.position = _camBasePos + new Vector3(Mathf.Sin(Time.unscaledTime * 0.35f) * 0.25f, 0f, 0f);
             }
-            else MainCam.transform.position = _camBasePos;
+            else MainCam.transform.position = _camBasePos + _camOffset;
 
             // Dialogue update
             if (State == GameState.Dialogue && ActiveNode != null)

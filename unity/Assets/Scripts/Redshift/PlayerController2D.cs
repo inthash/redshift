@@ -145,8 +145,10 @@ namespace Redshift
             dir.Normalize();
             _slashAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             Facing = dir.x >= 0 ? 1 : -1;
-            _slashTimer = 0.14f; _slashCd = 0.20f; _rollTimer = 0f;
-            Vel = dir * 6.4f + Vector2.up * 1.4f;
+            _slashTimer = 0.14f; _slashCd = 0.19f; _rollTimer = 0f;
+            Vel = dir * 8.6f + Vector2.up * 2.2f;
+            _gm.DisturbLamps(Center, dir.x * 2.5f);
+            _gm.SpawnSlashLine(Center, _slashAngle, _gm.SlowmoActive ? Palette.BloodCrimson : Palette.RimCyan);
             DarksynthAudio.Instance?.PlaySfx("slash");
 
             // Crescent arc FX
@@ -184,7 +186,7 @@ namespace Redshift
             foreach (var d in _gm.Doors)
                 if (!d.broken && Vector2.Distance(Center, d.rect.center) < 1.35f) SlamDoor(d);
             foreach (var g in _gm.GlassPanes)
-                if (!g.broken && Vector2.Distance(Center, g.rect.center) < 1.5f) { g.broken = true; g.go.SetActive(false); DarksynthAudio.Instance?.PlaySfx("glass"); _gm.SpawnParticles(g.rect.center, Palette.FreezerBlue, 14, 6f, 0.45f); }
+                if (!g.broken && Vector2.Distance(Center, g.rect.center) < 1.5f) { g.broken = true; g.go.SetActive(false); _gm.SpawnGlassShards(g.rect.center, dir.x >= 0 ? 1f : -1f); }
             foreach (var br in _gm.Barrels)
                 if (br.alive && Vector2.Distance(Center, br.pos) < 1.45f) ExplodeBarrel(br);
 
@@ -243,11 +245,11 @@ namespace Redshift
         {
             d.broken = true; d.go.SetActive(false);
             DarksynthAudio.Instance?.PlaySfx("door");
-            _gm.AddShake(0.18f);
+            _gm.AddShake(0.20f);
+            _gm.DisturbLamps(d.rect.center, Facing * 2.2f);
+            _gm.SpawnFlyingDoor(d.rect.center, Facing);
             _gm.SpawnParticles(d.rect.center, Palette.WoodDoor, 12, 6f, 0.45f);
             _gm.AlertNearby(d.rect.center, 7f);
-            foreach (var e in _gm.Enemies)
-                if (e != null && e.Alive && Vector2.Distance(d.rect.center, e.Center) < 1.3f) { _gm.StyleHits++; e.TakeHit(Vector2.right * Facing, "DOOR SLAM"); }
         }
 
         public void ExplodeBarrel(ExplosiveBarrel br)
