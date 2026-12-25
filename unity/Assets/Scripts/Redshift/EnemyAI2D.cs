@@ -15,6 +15,8 @@ namespace Redshift
         public string BossName, BossTitle;
         public int Hp = 1, MaxHp = 1;
         public float StunTimer, AttackTelegraph, DashTimer;
+        private static int _nextUid;
+        private int _uid;
 
         private float _w = 0.42f, _h = 0.86f;
         private float _minX, _maxX;
@@ -31,6 +33,7 @@ namespace Redshift
         public void Init(EnemyDef def, GameManager gm)
         {
             _gm = gm;
+            _uid = ++_nextUid;
             Type = def.type; Dir = def.dir;
             Pos = new Vector2(def.x, def.y);
             _minX = def.minX; _maxX = def.maxX;
@@ -213,7 +216,7 @@ namespace Redshift
                     {
                         float off = (i - (n - 1) * 0.5f) * 0.16f;
                         Vector2 d = new Vector2(Mathf.Cos(baseAng + off), Mathf.Sin(baseAng + off));
-                        _gm.FireBullet(Center, d * 8.6f, Type == "boss_mercer" ? Palette.SodiumAmber : Palette.BloodCrimson, GetInstanceID());
+                        _gm.FireBullet(Center, d * 8.6f, Type == "boss_mercer" ? Palette.SodiumAmber : Palette.BloodCrimson, _uid);
                     }
                     DarksynthAudio.Instance?.PlaySfx(Type == "boss_mercer" ? "gun" : "throw");
                     Vel.y = 6.2f;
@@ -231,17 +234,17 @@ namespace Redshift
                 DarksynthAudio.Instance?.PlaySfx("shotgun");
                 float b = Mathf.Atan2(dir.y, dir.x);
                 for (int i = -2; i <= 2; i++)
-                    _gm.FireBullet(Center, new Vector2(Mathf.Cos(b + i * 0.08f), Mathf.Sin(b + i * 0.08f)) * 8.2f, Palette.Hex("#FF9642"), GetInstanceID());
+                    _gm.FireBullet(Center, new Vector2(Mathf.Cos(b + i * 0.08f), Mathf.Sin(b + i * 0.08f)) * 8.2f, Palette.Hex("#FF9642"), _uid);
             }
             else if (Type == "sniper")
             {
                 DarksynthAudio.Instance?.PlaySfx("sniper");
-                _gm.FireBullet(Center, dir * 14.5f, Palette.BloodCrimson, GetInstanceID());
+                _gm.FireBullet(Center, dir * 14.5f, Palette.BloodCrimson, _uid);
             }
             else
             {
                 DarksynthAudio.Instance?.PlaySfx("gun");
-                _gm.FireBullet(Center, dir * 9.5f, Palette.SodiumAmber, GetInstanceID());
+                _gm.FireBullet(Center, dir * 9.5f, Palette.SodiumAmber, _uid);
             }
             _gm.AlertNearby(Center, 8f);
         }

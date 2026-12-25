@@ -210,7 +210,7 @@ namespace Redshift
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureBoot()
         {
-            if (FindFirstObjectByType<GameManager>() != null) return;
+            if (FindAnyObjectByType<GameManager>() != null) return;
             var go = new GameObject("REDSHIFT_GameManager");
             go.AddComponent<GameManager>();
         }
@@ -226,7 +226,7 @@ namespace Redshift
                 new GameObject("REDSHIFT_Audio").AddComponent<DarksynthAudio>();
 
             SetupCameraAndVolume();
-            if (FindFirstObjectByType<GameUI>() == null)
+            if (FindAnyObjectByType<GameUI>() == null)
                 new GameObject("REDSHIFT_UI").AddComponent<GameUI>();
 
             BuildTitleBackdrop();
@@ -253,7 +253,7 @@ namespace Redshift
             if (uac == null) uac = MainCam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             uac.renderPostProcessing = true;
 
-            var vol = FindFirstObjectByType<Volume>();
+            var vol = FindAnyObjectByType<Volume>();
             if (vol == null)
             {
                 var vg = new GameObject("GlobalVolume");

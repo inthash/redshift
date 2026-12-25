@@ -27,7 +27,7 @@ namespace Redshift
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (FindFirstObjectByType<EventSystem>() == null)
+            if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var es = new GameObject("EventSystem");
                 es.AddComponent<EventSystem>();
