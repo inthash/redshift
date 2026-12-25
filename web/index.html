@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REDSHIFT // SL-09</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <!-- CRT / VHS cosmetic layer (toggleable) -->
+    <div id="crt-overlay" class="crt-on"></div>
+    <div id="vignette-overlay"></div>
+    <div id="slowmo-overlay"></div>
+    <div id="flash-overlay"></div>
+
+    <!-- Minimal Diegetic In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left">
+        <div class="chrono-wrap">
+          <div class="chrono-label">
+            <span class="badge-sl">SL-09</span>
+            <span id="chrono-pct">100%</span>
+          </div>
+          <div class="chrono-track">
+            <div id="chrono-fill"></div>
+          </div>
+        </div>
+        <div id="item-pill" class="hidden">
+          <span class="pill-key">F</span>
+          <span id="item-name">BOTTLE</span>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="tape-badge">TAPE 01 // NEON TRANSIT</div>
+        <div id="room-badge">PLATFORM A</div>
+      </div>
+
+      <div class="hud-top-right">
+        <div id="enemy-count">HOSTILES: 0</div>
+        <div id="timer-display">00:00.0</div>
+        <div class="hud-mini-btns">
+          <button id="btn-mute" title="Toggle Audio (M)">SND</button>
+          <button id="btn-crt" title="Toggle CRT Filter (C)">CRT</button>
+          <button id="btn-menu" title="Pause / Menu (Esc)">MENU</button>
+        </div>
+      </div>
+
+      <!-- Boss bar -->
+      <div id="boss-hud" class="hidden">
+        <div class="boss-name-row">
+          <span id="boss-name">ROUX</span>
+          <span id="boss-title">PROJECT CLEANER</span>
+        </div>
+        <div id="boss-pips"></div>
+      </div>
+
+      <!-- Subtle bottom-left control hint -->
+      <div id="key-strip">
+        <span><b>A/D</b> MOVE</span>
+        <span><b>SPACE</b> JUMP</span>
+        <span><b>S</b> ROLL</span>
+        <span><b>LMB/J</b> SLASH·DEFLECT</span>
+        <span><b>SHIFT/RMB</b> REDSHIFT</span>
+        <span><b>F</b> THROW</span>
+        <span><b>R</b> RETRY</span>
+      </div>
+
+      <!-- Dynamic Room Prompt (GO -> or Interact [E]) -->
+      <div id="go-arrow" class="hidden">GO &#x27A4;</div>
+      <div id="interact-prompt" class="hidden"><span class="pill-key">E</span> <span id="interact-label">INTERACT</span></div>
+    </div>
+
+    <!-- VHS Status Banner (Rewind / Clear / Replay) -->
+    <div id="vhs-hud" class="hidden">
+      <div class="vhs-top-row">
+        <span id="vhs-mode-label" class="vhs-blink">&#x25B6; PLAY</span>
+        <span id="vhs-cam-label">CAM-01 // SECURITY LOG</span>
+        <span id="vhs-timecode">00:00:00</span>
+      </div>
+      <div id="vhs-center-msg" class="hidden"></div>
+      <div id="vhs-bottom-hint" class="hidden">PRESS <b>ENTER</b> / <b>CLICK</b> TO CONTINUE &nbsp;|&nbsp; <b>R</b> TO REPLAY</div>
+    </div>
+
+    <!-- Narrative / Dialogue Overlay -->
+    <div id="dialogue-overlay" class="hidden">
+      <div id="dialogue-card">
+        <div class="dlg-portrait-wrap">
+          <canvas id="portrait-canvas" width="136" height="156"></canvas>
+          <div id="dlg-speaker-tag">KAI</div>
+        </div>
+        <div class="dlg-body">
+          <div id="dlg-header">
+            <span id="dlg-role">SUBJECT 04</span>
+            <span id="dlg-interrupt-hint" class="hidden">&#x26A1; INTERRUPT [1]</span>
+          </div>
+          <div id="dlg-text"></div>
+          <div id="dlg-timer-wrap" class="hidden">
+            <div id="dlg-timer-fill"></div>
+          </div>
+          <div id="dlg-choices"></div>
+          <div id="dlg-continue-hint">[CLICK / SPACE] &#x25B8;</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title / Main Menu Overlay -->
+    <div id="title-overlay">
+      <div class="title-inner">
+        <div class="title-eyebrow">NEW HALCYON ARCHIVE // 1994</div>
+        <h1 class="title-logo" data-text="REDSHIFT">REDSHIFT</h1>
+        <div class="title-sub">A PRECOGNITION NOIR &nbsp;&bull;&nbsp; CASE FILE SL-09</div>
+
+        <div class="menu-stack">
+          <button class="menu-btn primary" id="btn-start">PLAY</button>
+          <button class="menu-btn" id="btn-continue" style="display:none">CONTINUE</button>
+          <button class="menu-btn" id="btn-tapes">TAPE SELECT</button>
+          <button class="menu-btn" id="btn-jukebox">CASSETTE DECK</button>
+          <button class="menu-btn" id="btn-toggle-crt">CRT FILTER: ON</button>
+        </div>
+
+        <div class="title-footer">
+          <span>6 ORIGINAL DARKSYNTH TRACKS &bull; INTERACTIVE STORY &bull; VHS REWIND</span>
+          <span class="audio-note">CLICK ANYWHERE TO ENABLE SYNTHWAVE AUDIO</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tape Select Modal -->
+    <div id="tapes-modal" class="modal-overlay hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <span>ARCHIVE // TAPE SELECT</span>
+          <button class="modal-close" id="btn-close-tapes">&times;</button>
+        </div>
+        <div id="tapes-grid"></div>
+      </div>
+    </div>
+
+    <!-- Cassette Deck / Music Jukebox Modal -->
+    <div id="jukebox-modal" class="modal-overlay hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <span>CASSETTE DECK // ORIGINAL SOUNDTRACK</span>
+          <button class="modal-close" id="btn-close-jukebox">&times;</button>
+        </div>
+        <div id="jukebox-list"></div>
+        <div class="jukebox-controls">
+          <button class="mini-action" id="btn-jb-stop">STOP</button>
+          <button class="mini-action" id="btn-jb-slow">SLOW-MO FILTER: OFF</button>
+          <span id="jb-now">NOW PLAYING: RAIN &amp; CHROME</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="modal-overlay hidden">
+      <div class="modal-box narrow">
+        <div class="modal-header">
+          <span>PAUSED // TAPE HOLD</span>
+          <button class="modal-close" id="btn-resume">&times;</button>
+        </div>
+        <div class="pause-stack">
+          <button class="menu-btn primary" id="btn-pause-resume">RESUME</button>
+          <button class="menu-btn" id="btn-pause-retry">RESTART ROOM (R)</button>
+          <button class="menu-btn" id="btn-pause-jukebox">CASSETTE DECK</button>
+          <button class="menu-btn" id="btn-pause-tapes">TAPE SELECT</button>
+          <button class="menu-btn" id="btn-pause-title">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Summary / Clear Card -->
+    <div id="summary-modal" class="modal-overlay hidden">
+      <div class="modal-box narrow summary-card">
+        <div class="summary-tape" id="sum-tape">TAPE 01 CLEARED</div>
+        <div class="summary-rank" id="sum-rank">S</div>
+        <div class="summary-stats">
+          <div><span>CLEAR TIME</span><b id="sum-time">00:18.4</b></div>
+          <div><span>SIMULATIONS (DEATHS)</span><b id="sum-deaths">0</b></div>
+          <div><span>DEFLECTIONS</span><b id="sum-deflects">3</b></div>
+          <div><span>PARRIES / THROWS</span><b id="sum-style">2</b></div>
+        </div>
+        <div class="pause-stack">
+          <button class="menu-btn primary" id="btn-sum-next">NEXT TAPE &#x27A4;</button>
+          <button class="menu-btn" id="btn-sum-replay">WATCH REPLAY</button>
+          <button class="menu-btn" id="btn-sum-retry">REPLAY ROOM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Screen -->
+    <div id="ending-overlay" class="modal-overlay hidden">
+      <div class="ending-card">
+        <div class="ending-tag" id="end-tag">TAPE 05 // END</div>
+        <h2 id="end-title">STOP RECORDING</h2>
+        <p id="end-body"></p>
+        <div class="ending-meta" id="end-meta"></div>
+        <div class="ending-actions">
+          <button class="menu-btn primary" id="btn-end-tapes">TAPE SELECT</button>
+          <button class="menu-btn" id="btn-end-title">RETURN TO TITLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered scripts so everything works seamlessly from file:// AND http:// -->
+  <script src="js/core.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/replay.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
