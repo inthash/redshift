@@ -334,20 +334,50 @@
     RZ.drawEnvironment(ctx, { theme: fakeTheme, palette: fakeTheme, rain: 'heavy', signs: [] }, time, rainDrops, 0);
   };
 
-  // Animated Title Screen Skyline (kept super crisp & iconic!)
+  // Animated Title Screen Skyline (Iconic Pixel-Noir Sliced Sun, Flying Spinners & Live Audio EQ!)
   RZ.drawTitleScene = function (ctx, time, rainDrops) {
     drawSkyline(ctx, time, {
-      top: '#05040f', bot: '#240f2a',
+      top: '#05040f', bot: '#240d2e',
       windowColor: '#2cf3e9', windowColor2: '#ffbe40',
-      horizonGlow: 'rgba(255,41,82,0.22)', shift: time * 10
+      horizonGlow: 'rgba(255,41,82,0.28)', shift: time * 14
     });
 
-    // Giant crimson eclipse moon
+    // Iconic retro sliced outrun eclipse sun sinking behind skyline!
+    const sx = W * 0.74, sy = 235, sr = 132;
     ctx.save();
-    ctx.globalAlpha = 0.28; ctx.fillStyle = '#ff2952';
-    ctx.beginPath(); ctx.arc(W * 0.74, 210, 128, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.14; ctx.fillStyle = '#2cf3e9';
-    ctx.beginPath(); ctx.arc(W * 0.74 - 18, 210, 134, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.clip();
+    const sg = ctx.createLinearGradient(sx, sy - sr, sx, sy + sr);
+    sg.addColorStop(0, '#ffbe40');
+    sg.addColorStop(0.5, '#ff4874');
+    sg.addColorStop(1, '#68123c');
+    ctx.fillStyle = sg; ctx.globalAlpha = 0.72;
+    ctx.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+    ctx.globalAlpha = 1; ctx.fillStyle = '#090616';
+    for (let i = 0; i < 6; i++) {
+      const ly = sy + 16 + i * 20;
+      ctx.fillRect(sx - sr, ly, sr * 2, 3 + i * 1.6);
+    }
+    ctx.restore();
+
+    // Flying distant police spinner light streaks arcing across the rain!
+    for (let i = 0; i < 3; i++) {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const fx = dir > 0 ? ((time * (140 + i * 55) + i * 480) % (W + 240)) - 120 : W + 120 - ((time * (120 + i * 40) + i * 310) % (W + 240));
+      const fy = 120 + i * 68 + Math.sin(time * 2 + i) * 8;
+      ctx.fillStyle = i % 2 === 0 ? '#2cf3e9' : '#ff2952';
+      ctx.fillRect(fx, fy, 12, 2.5);
+      ctx.globalAlpha = 0.25; ctx.fillRect(fx - dir * 28, fy, 28, 2); ctx.globalAlpha = 1;
+    }
+
+    // Live audio-reactive equalizer bars pulsing softly along horizon!
+    const spec = RZ.audio ? RZ.audio.getSpectrum() : null;
+    ctx.save();
+    for (let i = 0; i < 32; i++) {
+      const val = spec ? (spec[i] / 255) : (0.14 + 0.12 * Math.sin(time * 3.8 + i * 0.5));
+      const bh = 6 + val * 86;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(44,243,233,0.22)' : 'rgba(255,41,82,0.22)';
+      ctx.fillRect(W * 0.48 + i * 20, 548 - bh, 14, bh);
+    }
     ctx.restore();
 
     // Vertical neon signage
@@ -479,9 +509,26 @@
     ctx.scale(sx, sy);
 
     const moving = Math.abs(p.vx) > 25 && p.onGround && p.rolling <= 0;
+    const rim = p.rolling > 0 ? '#ffbe40' : '#2cf3e9';
+
+    // Crisp multi-frame procedural pixel-art sprite (rendered sharp w/ imageSmoothingEnabled=false!)
+    if (RZ.pixelSprites && RZ.pixelSprites.kai) {
+      const k = RZ.pixelSprites.kai;
+      const img = p.slashTimer > 0 ? k.slash : !p.onGround ? k.jump : moving ? (Math.floor(time * 12) % 2 === 0 ? k.run1 : k.run2) : (Math.floor(time * 2.4) % 2 === 0 ? k.idle1 : k.idle2);
+      ctx.save();
+      ctx.scale(f, 1);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, -22, -49, 44, 52);
+      ctx.restore();
+      // Subtle cyan down arrow marker
+      ctx.fillStyle = rim;
+      ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(-4, -62); ctx.lineTo(4, -62); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
     const stride = moving ? Math.sin(time * 18) * 8 : 0;
     const coat = lightMode ? '#14121e' : '#181e30';
-    const rim = p.rolling > 0 ? '#ffbe40' : '#2cf3e9';
 
     // Crisp boots & legs
     ctx.strokeStyle = coat; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
@@ -561,6 +608,30 @@
     const isBoss = e.type === 'boss_roux' || e.type === 'boss_mercer';
     const sc = isBoss ? 1.48 : 1.28;
     ctx.scale(sc, sc);
+
+    // Crisp multi-frame procedural pixel-art enemy & boss sprites!
+    if (RZ.pixelSprites && RZ.pixelSprites.enemies && RZ.pixelSprites.enemies[e.type]) {
+      const img = RZ.pixelSprites.enemies[e.type];
+      ctx.save();
+      ctx.scale(f, 1);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, -21, -46, 42, 48);
+      ctx.restore();
+      if (e.attackTelegraph > 0 || (e.aimTimer > 0 && e.aimTimer < 0.16)) {
+        const r = 11 + Math.sin(time * 40) * 3;
+        ctx.strokeStyle = '#ffbe40'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(f * 14 - r, -32); ctx.lineTo(f * 14 + r, -32); ctx.moveTo(f * 14, -32 - r); ctx.lineTo(f * 14, -32 + r); ctx.stroke();
+      }
+      if (e.alertIcon > 0) {
+        ctx.fillStyle = '#ff2952'; ctx.font = '900 16px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.strokeText('!', 0, -54); ctx.fillText('!', 0, -54);
+      }
+      if (e.stunTimer > 0) {
+        ctx.fillStyle = '#ffbe40'; ctx.font = '900 10px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText('STUN', 0, -54);
+      }
+      ctx.restore();
+      return;
+    }
 
     const pal = {
       grunt:       { body: '#2f2940', accent: '#ff708e', outline: '#ff96ae', skin: '#e6c6b0' },

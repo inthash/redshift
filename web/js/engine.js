@@ -733,12 +733,14 @@
       }
       if (!input.jumpHeld && p.vy < -220 && p.slashTimer <= 0) p.vy *= 0.88;
 
-      // Footstep dust puffs while sprinting!
-      if (p.onGround && Math.abs(p.vx) > 200) {
+      // Footstep wet puddle splash V-droplets while sprinting!
+      if (p.onGround && Math.abs(p.vx) > 190) {
         p.stepTimer -= dt;
         if (p.stepTimer <= 0) {
-          p.stepTimer = 0.16;
-          this.spawnParticle(p.x + p.w * 0.5, p.y + p.h - 2, -p.facing * RZ.rand(30, 75), RZ.rand(-45, -10), 0.25, 3, 'rgba(200,220,245,0.5)');
+          p.stepTimer = 0.14;
+          for (const side of [-1, 1]) {
+            this.spawnParticle(p.x + p.w * 0.5, p.y + p.h - 2, side * RZ.rand(35, 85) - p.facing * 20, RZ.rand(-110, -45), 0.28, 2.6, '#8ceeff', true);
+          }
         }
       }
 
@@ -1019,7 +1021,11 @@
       this.rings.push({ x: bx, y: by, r: 14, maxR: 185, life: 0.4, color: '#ff8030' });
       for (let i = 0; i < 48; i++) {
         const a = Math.random() * Math.PI * 2, spd = RZ.rand(120, 640);
-        this.spawnParticle(bx, by, Math.cos(a) * spd, Math.sin(a) * spd - 90, RZ.rand(0.4, 0.95), RZ.rand(3, 8), i % 3 === 0 ? '#ff6420' : i % 3 === 1 ? '#ffcf48' : '#3a3438');
+        this.spawnParticle(bx, by, Math.cos(a) * spd, Math.sin(a) * spd - 90, RZ.rand(0.4, 0.95), RZ.rand(3, 8), i % 3 === 0 ? '#ff6420' : i % 3 === 1 ? '#ffcf48' : '#3a3438', i % 3 !== 2);
+      }
+      // Rising billowing pixel smoke column + bouncing white-hot embers!
+      for (let i = 0; i < 16; i++) {
+        this.spawnParticle(bx + RZ.rand(-22, 22), by + RZ.rand(-10, 10), RZ.rand(-45, 45), RZ.rand(-200, -70), RZ.rand(0.9, 1.5), RZ.rand(10, 22), 'rgba(38,32,40,0.65)', false);
       }
       for (const other of this.barrels) if (other.alive && RZ.dist(bx, by, other.x + 14, other.y + 19) < 165) this.explodeBarrel(other);
       for (const g of this.glass) if (!g.broken && RZ.dist(bx, by, g.x, g.y + g.h * 0.5) < 190) this.shatterGlass(g, g.x > bx ? 1 : -1);
@@ -1655,12 +1661,28 @@
         ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
       for (const pt of this.particles) {
-        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         if (pt.streak) {
-          ctx.strokeStyle = pt.color; ctx.lineWidth = pt.size; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(pt.x - pt.vx * 0.032, pt.y - pt.vy * 0.032); ctx.stroke();
+          // Additive glowing neon sparks with crisp white-hot core!
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = pt.color; ctx.lineWidth = pt.size * 1.4; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(pt.x - pt.vx * 0.04, pt.y - pt.vy * 0.04); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = pt.size * 0.5;
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(pt.x - pt.vx * 0.02, pt.y - pt.vy * 0.02); ctx.stroke();
         } else {
           ctx.fillStyle = pt.color; ctx.fillRect(pt.x - pt.size * 0.5, pt.y - pt.size * 0.5, pt.size, pt.size);
+        }
+        ctx.restore();
+      }
+      // Slow-mo sparkling amber/crimson suspended time pearls!
+      if (this.slowmoActive) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 16; i++) {
+          const tx = ((i * 89 + this.time * 22) % W);
+          const ty = ((i * 53 + Math.sin(this.time * 1.8 + i) * 35 + 120) % (FLOOR - 80));
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,41,82,0.55)' : 'rgba(255,190,64,0.45)';
+          ctx.fillRect(tx, ty, 3, 3);
         }
         ctx.restore();
       }

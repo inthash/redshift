@@ -435,17 +435,17 @@ namespace Redshift
             var t = Palette.GetTheme(LevelTheme.Transit);
             BuildSkyline(t);
             SpawnRain(true);
-            // Rooftop silhouette ledge + Kai + flowing red scarf
-            MakeRect("Ledge", 8.2f, 0f, 8.0f, 1.9f, Palette.VoidShadow, -1);
-            MakeRect("LedgeRim", 8.2f, 1.9f, 8.0f, 0.06f, Palette.RimCyan, 0);
-            MakeRect("EclipseMoon", 10.2f, 4.4f, 3.0f, 3.0f, Palette.WithAlpha(Palette.BloodCrimson, 0.25f), -9, RuntimeSprites.Circle);
-            var hero = MakeRect("HeroSil", 12.1f, 1.96f, 0.45f, 1.5f, Palette.Abyss, 1);
-            MakeRect("HeroEye", 12.42f, 3.24f, 0.14f, 0.06f, Palette.RimCyan, 2);
-            var blade = MakeRect("HeroBlade", 12.5f, 2.75f, 1.7f, 0.05f, Palette.PaperWhite, 2);
-            blade.transform.rotation = Quaternion.Euler(0, 0, 42);
-            var scarf = MakeRect("HeroScarf", 10.6f, 3.0f, 1.6f, 0.12f, Palette.BloodCrimson, 1);
-            scarf.transform.rotation = Quaternion.Euler(0, 0, 12);
-            hero.name = "TitleSamurai";
+            // Rooftop ledge + retro sliced outrun sun + pixel-art Kai samurai!
+            MakeRect("Ledge", 8.0f, 0f, 8.2f, 1.9f, Palette.VoidShadow, -1);
+            MakeRect("LedgeRim", 8.0f, 1.9f, 8.2f, 0.07f, Palette.RimCyan, 0);
+            MakeRect("OutrunSun", 10.1f, 3.6f, 3.6f, 3.6f, Palette.PureWhite, -9, PixelSpriteAtlas.OutrunSun);
+            var hero = new GameObject("TitleSamurai");
+            hero.transform.SetParent(WorldRoot);
+            hero.transform.position = new Vector3(12.2f, 1.95f, 0f);
+            var hsr = hero.AddComponent<SpriteRenderer>();
+            hsr.sprite = PixelSpriteAtlas.GetKai("idle");
+            hero.transform.localScale = Vector3.one * 2.1f;
+            hsr.sortingOrder = 2;
         }
 
         public void LoadLevel(LevelData lvl, bool resetDeaths)

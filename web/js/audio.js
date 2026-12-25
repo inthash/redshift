@@ -265,10 +265,16 @@
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = 0.56;
 
+      // Live FFT AnalyserNode for real-time audio-reactive visualizer!
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 64;
+      this.spectrumData = new Uint8Array(this.analyser.frequencyBinCount);
+
       this.musicDuck.connect(this.tapeSat);
       this.tapeSat.connect(this.musicFilter);
       this.musicFilter.connect(this.musicGain);
-      this.musicGain.connect(this.masterComp);
+      this.musicGain.connect(this.analyser);
+      this.analyser.connect(this.masterComp);
 
       // Lush stereo reverb send
       this.reverb = this.ctx.createConvolver();
@@ -319,6 +325,20 @@
         this.startTrack(this.currentTrackId);
       }
       this.startScheduler();
+    }
+
+    setMusicVolume(v) {
+      if (this.ready) this.musicGain.gain.setTargetAtTime(RZ.clamp(v, 0, 1) * 0.85, this.ctx.currentTime, 0.04);
+    }
+
+    setSfxVolume(v) {
+      if (this.ready) this.sfxGain.gain.setTargetAtTime(RZ.clamp(v, 0, 1) * 0.9, this.ctx.currentTime, 0.04);
+    }
+
+    getSpectrum() {
+      if (!this.ready || !this.analyser || !this.playing || this.muted) return null;
+      this.analyser.getByteFrequencyData(this.spectrumData);
+      return this.spectrumData;
     }
 
     setMuted(m) {
@@ -465,9 +485,10 @@
         }
       }
 
-      // Gated reverb snare
-      if (tr.snare[s]) {
-        this.playSnare(time, tr.style === 'ambient' ? 0.18 : 0.42, pitchMult);
+      // Gated reverb snare (+ punchy drum fills on bar 4 / 8 / 12!)
+      const isFill = tr.style !== 'ambient' && (bar % 4 === 3) && (s === 13 || s === 14 || s === 15);
+      if (tr.snare[s] || isFill) {
+        this.playSnare(time, tr.style === 'ambient' ? 0.18 : (isFill ? 0.32 : 0.44), isFill ? pitchMult * 1.15 : pitchMult);
       }
 
       // Crisp hi-hats

@@ -107,23 +107,29 @@
       </div>
     </div>
 
-    <!-- Title / Main Menu Overlay -->
+    <!-- Title / Main Menu Overlay (Iconic Launch Page!) -->
     <div id="title-overlay">
       <div class="title-inner">
-        <div class="title-eyebrow">NEW HALCYON ARCHIVE // 1994</div>
+        <div class="title-eyebrow"><span class="live-dot"></span> NEW HALCYON ARCHIVE // 1994</div>
         <h1 class="title-logo" data-text="REDSHIFT">REDSHIFT</h1>
         <div class="title-sub">A PRECOGNITION NOIR &nbsp;&bull;&nbsp; CASE FILE SL-09</div>
 
         <div class="menu-stack">
-          <button class="menu-btn primary" id="btn-start">PLAY</button>
-          <button class="menu-btn" id="btn-continue" style="display:none">CONTINUE</button>
-          <button class="menu-btn" id="btn-tapes">TAPE SELECT</button>
-          <button class="menu-btn" id="btn-jukebox">CASSETTE DECK</button>
+          <button class="menu-btn primary" id="btn-start"><span>PLAY</span><span class="btn-tag">ENTER</span></button>
+          <button class="menu-btn" id="btn-continue" style="display:none"><span>CONTINUE</span><span class="btn-tag">RESUME</span></button>
+          <button class="menu-btn" id="btn-tapes"><span>TAPE SELECT</span><span class="btn-tag">5 ACTS</span></button>
+          <button class="menu-btn" id="btn-jukebox"><span>CASSETTE DECK</span><span class="btn-tag">6 OST</span></button>
           <button class="menu-btn" id="btn-toggle-crt">CRT FILTER: ON</button>
         </div>
 
+        <div class="title-audio-pill" id="title-audio-pill">
+          <span class="pill-eq">&#9835;</span>
+          <span id="title-now-playing">RAIN &amp; CHROME</span>
+          <button id="title-next-track" title="Switch Track">NEXT &#x25B8;</button>
+        </div>
+
         <div class="title-footer">
-          <span>6 ORIGINAL DARKSYNTH TRACKS &bull; INTERACTIVE STORY &bull; VHS REWIND</span>
+          <span>6 ORIGINAL DARKSYNTH TRACKS &bull; PIXEL-ART COMBAT &bull; VHS REWIND</span>
           <span class="audio-note">CLICK ANYWHERE TO ENABLE SYNTHWAVE AUDIO</span>
         </div>
       </div>
@@ -151,6 +157,8 @@
         <div class="jukebox-controls">
           <button class="mini-action" id="btn-jb-stop">STOP</button>
           <button class="mini-action" id="btn-jb-slow">SLOW-MO FILTER: OFF</button>
+          <label class="vol-lbl">MUS <input type="range" id="vol-music" min="0" max="100" value="65" /></label>
+          <label class="vol-lbl">SFX <input type="range" id="vol-sfx" min="0" max="100" value="80" /></label>
           <span id="jb-now">NOW PLAYING: RAIN &amp; CHROME</span>
         </div>
       </div>
@@ -212,6 +220,7 @@
   <script src="js/audio.js"></script>
   <script src="js/story.js"></script>
   <script src="js/levels.js"></script>
+  <script src="js/pixel_art.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/replay.js"></script>
   <script src="js/engine.js"></script>

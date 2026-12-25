@@ -25,7 +25,7 @@ namespace Redshift
         private int _bossCycle;
         private GameManager _gm;
         private LineRenderer _laser;
-        private SpriteRenderer _alertSr, _glintSr;
+        private SpriteRenderer _alertSr, _glintSr, _spriteSr;
 
         public Vector2 Center => Pos + new Vector2(0f, _h * 0.5f);
         public Rect Bounds => new Rect(Pos.x - _w * 0.5f, Pos.y, _w, _h);
@@ -56,32 +56,14 @@ namespace Redshift
             var shadow = _gm.MakeRect("Shadow", 0, 0, 0.74f, 0.14f, Palette.WithAlpha(Palette.Abyss, 0.52f), 4, RuntimeSprites.Circle);
             shadow.transform.SetParent(transform, false); shadow.transform.localPosition = new Vector3(0, 0.02f, 0);
 
-            var outline = _gm.MakeRect("Outline", 0, 0, _w * 1.32f, _h * 0.84f, trim, 4);
-            outline.transform.SetParent(transform, false); outline.transform.localPosition = new Vector3(0, _h * 0.46f, 0);
-            var b = _gm.MakeRect("Body", 0, 0, _w * 1.20f, _h * 0.79f, body, 5);
-            b.transform.SetParent(transform, false); b.transform.localPosition = new Vector3(0, _h * 0.46f, 0);
-            var t = _gm.MakeRect("Trim", 0, 0, _w * 1.15f, 0.12f, trim, 6);
-            t.transform.SetParent(transform, false); t.transform.localPosition = new Vector3(0, _h * 0.78f, 0);
-            var h = _gm.MakeRect("Head", 0, 0, 0.38f, 0.38f, Type == "boss_roux" ? Palette.PaperWhite : Type == "boss_mercer" ? Palette.Hex("#EBD0BD") : Palette.Hex("#E2C0AA"), 6, RuntimeSprites.Circle);
-            h.transform.SetParent(transform, false); h.transform.localPosition = new Vector3(0, _h * 0.98f, 0);
-            var visor = _gm.MakeRect("Visor", 0, 0, 0.30f, 0.09f, Type == "boss_mercer" ? Palette.SodiumAmber : trim, 7);
-            visor.transform.SetParent(transform, false); visor.transform.localPosition = new Vector3(Dir * 0.05f, _h * 0.98f, 0);
-            if (Type == "shield")
-            {
-                var sh = _gm.MakeRect("RiotShield", 0, 0, 0.16f, 0.92f, Palette.FreezerBlue, 7);
-                sh.transform.SetParent(transform, false); sh.transform.localPosition = new Vector3(Dir * 0.36f, 0.48f, 0);
-            }
-            else if (Type == "gunner" || Type == "shotgun" || Type == "sniper")
-            {
-                float gw = Type == "sniper" ? 0.92f : Type == "shotgun" ? 0.62f : 0.42f;
-                var gun = _gm.MakeRect("Weapon", 0, 0, gw, Type == "shotgun" ? 0.13f : 0.08f, Palette.PaperWhite, 7);
-                gun.transform.SetParent(transform, false); gun.transform.localPosition = new Vector3(Dir * (0.28f + gw * 0.3f), _h * 0.56f, 0);
-            }
-            else
-            {
-                var blade = _gm.MakeRect("Blade", 0, 0, 0.78f, 0.06f, IsBoss ? Palette.BloodCrimson : Palette.PaperWhite, 7);
-                blade.transform.SetParent(transform, false); blade.transform.localPosition = new Vector3(Dir * 0.48f, _h * 0.52f, 0);
-            }
+            // Crisp Point-filtered 2D pixel-art character sprite (every archetype + Roux + Dr. Mercer!)
+            var spGo = new GameObject("EnemyPixelSprite");
+            spGo.transform.SetParent(transform, false);
+            spGo.transform.localPosition = Vector3.zero;
+            _spriteSr = spGo.AddComponent<SpriteRenderer>();
+            _spriteSr.sprite = PixelSpriteAtlas.GetEnemy(Type);
+            _spriteSr.flipX = Dir < 0;
+            _spriteSr.sortingOrder = 6;
 
             var al = _gm.MakeRect("Alert", 0, 0, 0.14f, 0.34f, Palette.BloodCrimson, 9);
             al.transform.SetParent(transform, false); al.transform.localPosition = new Vector3(0, _h + 0.3f, 0);
@@ -99,6 +81,7 @@ namespace Redshift
             _laser.sortingOrder = 4; _laser.enabled = false;
 
             transform.position = Pos;
+            if (_spriteSr != null) _spriteSr.flipX = Dir < 0;
         }
 
         public void Alert() { Alerted = true; DarksynthAudio.Instance?.PlaySfx("alert"); if (_alertSr != null) _alertSr.enabled = true; }
@@ -293,6 +276,7 @@ namespace Redshift
                 else if (Bounds.Overlaps(s.rect) && Vel.y < 0) { Pos.y = s.rect.yMax; Vel.y = 0; }
             }
             transform.position = Pos;
+            if (_spriteSr != null) _spriteSr.flipX = Dir < 0;
         }
     }
 }

@@ -605,6 +605,18 @@
     RZ.audio.manualSlow = !RZ.audio.manualSlow;
     $('btn-jb-slow').textContent = `SLOW-MO FILTER: ${RZ.audio.manualSlow ? 'ON' : 'OFF'}`;
   });
+  $('vol-music').addEventListener('input', (e) => RZ.audio.setMusicVolume(parseInt(e.target.value, 10) / 100));
+  $('vol-sfx').addEventListener('input', (e) => RZ.audio.setSfxVolume(parseInt(e.target.value, 10) / 100));
+  $('title-next-track').addEventListener('click', (e) => {
+    e.stopPropagation();
+    RZ.audio.unlock();
+    const list = RZ.TRACK_LIST;
+    const idx = list.findIndex((t) => t.id === RZ.audio.currentTrackId);
+    const next = list[(idx + 1) % list.length];
+    RZ.audio.startTrack(next.id);
+    $('title-now-playing').textContent = next.title;
+    RZ.audio.sfx('ui');
+  });
 
   $('btn-mute').addEventListener('click', () => {
     RZ.audio.unlock();

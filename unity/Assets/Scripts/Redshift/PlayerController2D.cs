@@ -20,7 +20,7 @@ namespace Redshift
         private const float JUMP_VEL = 10.6f;
 
         private GameManager _gm;
-        private SpriteRenderer _bodySr, _eyeSr;
+        private SpriteRenderer _bodySr;
         private Transform _bladePivot;
         private LineRenderer _scarf;
         private Vector3[] _scarfPts = new Vector3[7];
@@ -44,37 +44,17 @@ namespace Redshift
             aura.transform.SetParent(transform, false);
             aura.transform.localPosition = new Vector3(0, H * 0.6f, 0);
 
-            var bodyRim = _gm.MakeRect("KaiRim", 0, 0, W * 1.38f, H * 0.88f, Palette.RimCyan, 5);
-            bodyRim.transform.SetParent(transform, false);
-            bodyRim.transform.localPosition = new Vector3(0, H * 0.44f, 0);
-
-            var body = _gm.MakeRect("KaiBody", 0, 0, W * 1.24f, H * 0.84f, Palette.Hex("#181E30"), 6);
-            body.transform.SetParent(transform, false);
-            body.transform.localPosition = new Vector3(0, H * 0.44f, 0);
-            _bodySr = body.GetComponent<SpriteRenderer>();
-
-            var scarfKnot = _gm.MakeRect("ScarfKnot", 0, 0, W * 1.3f, 0.14f, Palette.BloodCrimson, 7);
-            scarfKnot.transform.SetParent(transform, false);
-            scarfKnot.transform.localPosition = new Vector3(0, H * 0.78f, 0);
-
-            var head = _gm.MakeRect("KaiHead", 0, 0, 0.38f, 0.36f, Palette.Hex("#181E30"), 7, RuntimeSprites.Circle);
-            head.transform.SetParent(transform, false);
-            head.transform.localPosition = new Vector3(0, H * 0.96f, 0);
-
-            var eye = _gm.MakeRect("KaiEye", 0, 0, 0.15f, 0.06f, Palette.RimCyan, 8);
-            eye.transform.SetParent(transform, false);
-            eye.transform.localPosition = new Vector3(0.10f, H * 0.96f, 0);
-            _eyeSr = eye.GetComponent<SpriteRenderer>();
+            // Crisp Point-filtered 2D pixel-art multi-frame sprite for Kai!
+            var pGo = new GameObject("KaiPixelSprite");
+            pGo.transform.SetParent(transform, false);
+            pGo.transform.localPosition = Vector3.zero;
+            _bodySr = pGo.AddComponent<SpriteRenderer>();
+            _bodySr.sprite = PixelSpriteAtlas.GetKai("idle");
+            _bodySr.sortingOrder = 7;
 
             _bladePivot = new GameObject("Blade").transform;
             _bladePivot.SetParent(transform, false);
             _bladePivot.localPosition = new Vector3(0, H * 0.50f, 0);
-            var tsuba = _gm.MakeRect("Guard", 0, 0, 0.06f, 0.22f, Palette.SodiumAmber, 8);
-            tsuba.transform.SetParent(_bladePivot, false);
-            tsuba.transform.localPosition = new Vector3(0.08f, 0, 0);
-            var blade = _gm.MakeRect("Katana", 0, 0, 1.05f, 0.065f, Palette.PureWhite, 8);
-            blade.transform.SetParent(_bladePivot, false);
-            blade.transform.localPosition = new Vector3(0.60f, 0, 0);
 
             // Flowing crimson scarf LineRenderer
             var scGo = new GameObject("CrimsonScarf");
@@ -313,8 +293,10 @@ namespace Redshift
         private void UpdateVisuals(float dt)
         {
             transform.position = Pos;
-            _bodySr.color = _rollTimer > 0 ? Palette.SodiumAmber : Palette.Abyss;
-            _eyeSr.transform.localPosition = new Vector3(Facing * 0.09f, H * 0.86f, 0);
+            bool moving = Mathf.Abs(Vel.x) > 0.4f && _onGround && _rollTimer <= 0;
+            _bodySr.sprite = _slashTimer > 0 ? PixelSpriteAtlas.GetKai("slash") : moving ? PixelSpriteAtlas.GetKai(Mathf.FloorToInt(Time.time * 10f) % 2 == 0 ? "run1" : "run2") : PixelSpriteAtlas.GetKai("idle");
+            _bodySr.flipX = Facing < 0;
+            _bodySr.color = _rollTimer > 0 ? Palette.SodiumAmber : Palette.PureWhite;
             _bladePivot.rotation = Quaternion.Euler(0, 0, _slashTimer > 0 ? _slashAngle : (Facing > 0 ? -24 : 204));
 
             // Flowing crimson scarf Verlet update
