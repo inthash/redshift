@@ -172,6 +172,9 @@ namespace Redshift
         public readonly List<EnemyAI2D> Enemies = new List<EnemyAI2D>();
         public readonly List<Bullet2D> Bullets = new List<Bullet2D>();
         public readonly List<PendulumLamp> Lamps = new List<PendulumLamp>();
+        public readonly List<CrateProp2D> Crates = new List<CrateProp2D>();
+        public readonly List<VerletCable2D> Cables = new List<VerletCable2D>();
+        public readonly ReplayVHS2D Replay = new ReplayVHS2D();
 
         // Run & SL-09 state
         public float Chrono = 100f;
@@ -354,6 +357,8 @@ namespace Redshift
             foreach (var l in Lamps)
                 if (l != null && Vector2.Distance(pos, l.transform.position) < radius)
                     l.Impulse(impulse);
+            foreach (var cb in Cables)
+                if (cb != null) cb.Whip(pos, impulse, radius);
         }
 
         public void SpawnSlashLine(Vector2 pos, float degAngle, Color col)
@@ -420,6 +425,7 @@ namespace Redshift
             WorldRoot = new GameObject("WorldRoot").transform;
             Solids.Clear(); Doors.Clear(); GlassPanes.Clear(); Lasers.Clear();
             Barrels.Clear(); Props.Clear(); Enemies.Clear(); Bullets.Clear(); Lamps.Clear();
+            Crates.Clear(); Cables.Clear(); Replay.Reset();
             _exitGlow = null; Player = null;
         }
 
@@ -544,7 +550,7 @@ namespace Redshift
                 Enemies.Add(ai);
             }
 
-            // Pendulum swinging overhead lamps!
+            // Pendulum swinging overhead lamps + Verlet dangling power cables + destructible crates!
             if (!lvl.hub && lvl.theme != LevelTheme.Clinic)
             {
                 Color lCol = lvl.theme == LevelTheme.Storage ? Palette.FreezerBlue : lvl.theme == LevelTheme.Arcade ? Palette.ArcadeMagenta : Palette.SodiumAmber;
@@ -555,6 +561,25 @@ namespace Redshift
                     var pl = lg.AddComponent<PendulumLamp>();
                     pl.Init(new Vector2(lx, 8.6f), lCol, UnityEngine.Random.Range(-0.08f, 0.08f));
                     Lamps.Add(pl);
+                }
+                foreach (var pair in new[] { (0.6f, 6.0f), (6.2f, 11.4f), (11.6f, 15.4f) })
+                {
+                    var cg = new GameObject("Cable_" + pair.Item1);
+                    cg.transform.SetParent(WorldRoot);
+                    var vc = cg.AddComponent<VerletCable2D>();
+                    vc.Init(new Vector2(pair.Item1, 8.55f), new Vector2(pair.Item2, 8.55f), UnityEngine.Random.Range(0.7f, 1.15f));
+                    Cables.Add(vc);
+                }
+            }
+            if (!lvl.hub && !lvl.bossRoom)
+            {
+                for (int ci = 0; ci < 2; ci++)
+                {
+                    var crGo = new GameObject("Crate_" + ci);
+                    crGo.transform.SetParent(WorldRoot);
+                    var cr = crGo.AddComponent<CrateProp2D>();
+                    cr.Init(new Vector2(ci == 0 ? 3.5f : 11.8f, LevelDefinitions.FLOOR_Y), ci == 1, this);
+                    Crates.Add(cr);
                 }
             }
 
@@ -857,7 +882,7 @@ namespace Redshift
             if (_vignette != null) { _vignette.intensity.value = Mathf.Lerp(_vignette.intensity.value, SlowmoActive ? 0.52f : 0.26f, Time.unscaledDeltaTime * 10f); _vignette.color.value = SlowmoActive ? Palette.BloodCrimson : Palette.Abyss; }
             if (_chrom != null) _chrom.intensity.value = Mathf.Lerp(_chrom.intensity.value, SlowmoActive ? 0.55f : 0.04f, Time.unscaledDeltaTime * 10f);
 
-            if (CurrentLevel != null && !CurrentLevel.hub && !RoomCleared) RunTime += Time.unscaledDeltaTime;
+            if (CurrentLevel != null && !CurrentLevel.hub && !RoomCleared) { RunTime += Time.unscaledDeltaTime; Replay.Record(Time.deltaTime, Player); }
 
             // Update lasers
             foreach (var l in Lasers)

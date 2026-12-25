@@ -78,6 +78,11 @@
       this.shards = [];
       this.droppedWeapons = [];
       this.lamps = [];
+      this.crates = [];
+      this.splinters = [];
+      this.cables = [];
+      this.vents = [];
+      this.puddleRipples = [];
       this.dustMotes = [];
       this.bloodDrips = [];
 
@@ -177,6 +182,26 @@
       this.particles = []; this.rings = []; this.floaters = []; this.echoes = [];
       this.corpses = []; this.flyingDoors = []; this.casings = []; this.shards = [];
       this.droppedWeapons = []; this.bloodDrips = [];
+      this.splinters = []; this.puddleRipples = [];
+
+      // Destructible wooden crates with bonus throwable/chrono drops!
+      this.crates = (levelDef.crates || []).map((c) => ({ x: c.x - 19, y: c.y - 36, w: 38, h: 36, alive: true, drop: c.drop || null }));
+
+      // Real multi-node Verlet dangling physics power cables!
+      this.cables = (levelDef.cables || []).map((cb) => {
+        const segs = 10;
+        const pts = [];
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const x = RZ.lerp(cb.x1, cb.x2, t);
+          const y = RZ.lerp(cb.y1, cb.y2, t) + Math.sin(t * Math.PI) * (cb.sag || 60);
+          pts.push({ x, y, ox: x, oy: y, pin: i === 0 || i === segs });
+        }
+        return { pts, rest: Math.hypot(cb.x2 - cb.x1, cb.y2 - cb.y1) / segs * 1.05, sparkTimer: 0 };
+      });
+
+      // Rising atmospheric steam vents
+      this.vents = (levelDef.vents || []).map((v) => ({ x: v.x, y: v.y, t: Math.random() * 10 }));
 
       // Pendulum swinging overhead lamps that react to dashes, gunfire & explosions!
       this.lamps = [];
@@ -260,6 +285,42 @@
         const ly = l.y + Math.cos(l.angle) * l.len;
         const d = RZ.dist(x, y, lx, ly);
         if (d < radius) l.angVel += impulse * (1 - d / radius);
+      }
+      // Whip nearby dangling Verlet power cables & emit crackling sparks!
+      for (const cb of this.cables) {
+        for (const pt of cb.pts) {
+          if (pt.pin) continue;
+          const d = RZ.dist(x, y, pt.x, pt.y);
+          if (d < radius * 0.9) {
+            pt.ox -= impulse * (1 - d / (radius * 0.9)) * 4.5;
+            pt.oy -= Math.abs(impulse) * 1.2;
+            cb.sparkTimer = 0.25;
+          }
+        }
+      }
+    }
+
+    smashCrate(cr, dir) {
+      if (!cr.alive) return;
+      cr.alive = false;
+      const cx = cr.x + cr.w * 0.5, cy = cr.y + cr.h * 0.5;
+      this.shake = Math.max(this.shake, 7);
+      if (RZ.audio) RZ.audio.sfx('door');
+      this.alertNearby(cx, cy, 380);
+      for (let i = 0; i < 10; i++) {
+        this.splinters.push({
+          x: cx, y: cy + RZ.rand(-10, 10),
+          vx: dir * RZ.rand(90, 360) + RZ.rand(-90, 90), vy: RZ.rand(-320, -80),
+          w: RZ.rand(10, 22), h: RZ.rand(4, 7), angle: Math.random() * Math.PI, vAngle: RZ.rand(-16, 16), settled: false
+        });
+      }
+      this.spawnDust(cx, cy, 10, '#c8a272');
+      if (cr.drop === 'chrono') {
+        this.chrono = Math.min(P.CHRONO_MAX, this.chrono + 40);
+        this.floaters.push({ x: cx, y: cy - 18, text: '+40% SL-09', color: '#2cf3e9', life: 0.9 });
+      } else if (cr.drop) {
+        this.props.push({ id: 100 + this.props.length, x: cx, y: cr.y + cr.h - 12, w: 16, h: 16, type: cr.drop, taken: false });
+        this.floaters.push({ x: cx, y: cy - 18, text: cr.drop.toUpperCase() + '!', color: '#ffbe40', life: 0.85 });
       }
     }
 
@@ -347,6 +408,7 @@
       this.updateThrown(worldDt);
       this.updatePhysicsDebris(worldDt);
       this.updateLamps(worldDt);
+      this.updateCablesAndVents(worldDt);
       this.updateFX(worldDt);
 
       if (!this.level.hub && !this.cleared) this.replay.record(worldDt, this);
@@ -376,6 +438,63 @@
         l.angVel += alpha * dt;
         l.angle += l.angVel * dt;
         l.angle = RZ.clamp(l.angle, -0.78, 0.78);
+      }
+    }
+
+    updateCablesAndVents(dt) {
+      // Multi-node Verlet physics constraint solver for overhead power cables!
+      for (const cb of this.cables) {
+        if (cb.sparkTimer > 0) {
+          cb.sparkTimer -= dt;
+          if (Math.random() < 0.35) {
+            const mp = cb.pts[Math.floor(cb.pts.length * 0.5)];
+            this.spawnParticle(mp.x, mp.y, RZ.rand(-120, 120), RZ.rand(-60, 80), 0.16, 2.2, '#2cf3e9', true);
+          }
+        }
+        for (const pt of cb.pts) {
+          if (pt.pin) continue;
+          const vx = (pt.x - pt.ox) * 0.985;
+          const vy = (pt.y - pt.oy) * 0.985;
+          pt.ox = pt.x; pt.oy = pt.y;
+          pt.x += vx; pt.y += vy + 520 * dt * dt;
+        }
+        for (let iter = 0; iter < 4; iter++) {
+          for (let i = 0; i < cb.pts.length - 1; i++) {
+            const a = cb.pts[i], b = cb.pts[i + 1];
+            const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+            const diff = (d - cb.rest) / d;
+            if (!a.pin && !b.pin) { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
+            else if (a.pin && !b.pin) { b.x -= dx * diff; b.y -= dy * diff; }
+            else if (!a.pin && b.pin) { a.x += dx * diff; a.y += dy * diff; }
+          }
+        }
+      }
+      // Rising steam vent mist puffs
+      for (const v of this.vents) {
+        v.t += dt;
+        if (v.t > 0.18) {
+          v.t = 0;
+          this.spawnParticle(v.x + RZ.rand(-10, 10), v.y - 4, RZ.rand(-18, 18), RZ.rand(-110, -55), RZ.rand(0.65, 1.15), RZ.rand(7, 13), 'rgba(215,235,255,0.14)', false);
+        }
+      }
+      // Rain puddle splash ripples along wet floor!
+      if (this.level && this.level.rain !== 'none' && Math.random() < 0.35) {
+        this.puddleRipples.push({ x: RZ.rand(40, W - 40), r: 1, maxR: RZ.rand(9, 18), life: 0.36 });
+      }
+      for (let i = this.puddleRipples.length - 1; i >= 0; i--) {
+        const rp = this.puddleRipples[i];
+        rp.life -= dt; rp.r = RZ.lerp(rp.r, rp.maxR, Math.min(1, dt * 8));
+        if (rp.life <= 0) this.puddleRipples.splice(i, 1);
+      }
+      // Bouncing wood crate splinters
+      for (const sp of this.splinters) {
+        if (sp.settled) continue;
+        sp.vy += P.GRAVITY * dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.angle += sp.vAngle * dt;
+        if (sp.y >= FLOOR - 3) {
+          sp.y = FLOOR - 3;
+          if (Math.abs(sp.vy) > 90) { sp.vy = -sp.vy * 0.42; sp.vx *= 0.72; sp.vAngle *= 0.6; }
+          else { sp.vy = 0; sp.vx *= 0.65; if (Math.abs(sp.vx) < 10) sp.settled = true; }
+        }
       }
     }
 
@@ -754,6 +873,9 @@
       }
       for (const g of this.glass) {
         if (!g.broken && RZ.dist(cx, cy, g.x + g.w * 0.5, RZ.clamp(cy, g.y, g.y + g.h)) <= P.SLASH_RANGE + 6) this.shatterGlass(g, Math.cos(ang) >= 0 ? 1 : -1);
+      }
+      for (const cr of this.crates) {
+        if (cr.alive && RZ.dist(cx, cy, cr.x + cr.w * 0.5, cr.y + cr.h * 0.5) <= P.SLASH_RANGE + 10) this.smashCrate(cr, Math.cos(ang) >= 0 ? 1 : -1);
       }
       for (const d of this.doors) {
         if (!d.open && !d.broken && RZ.dist(cx, cy, d.x + d.w * 0.5, RZ.clamp(cy, d.y, d.y + d.h)) <= P.SLASH_RANGE + 6) this.slamDoor(d, Math.cos(ang) >= 0 ? 1 : -1);
@@ -1409,6 +1531,40 @@
         ctx.fillStyle = '#ffbe40'; ctx.fillRect(br.x, br.y + 12, br.w, 6);
         ctx.fillStyle = '#ff6b7c'; ctx.fillRect(br.x + 3, br.y + 2, 5, br.h - 4);
       }
+      // Destructible wooden crates with cross-bracing
+      for (const cr of this.crates) {
+        if (!cr.alive) continue;
+        ctx.fillStyle = '#6e492c'; ctx.strokeStyle = '#d4a36a'; ctx.lineWidth = 2;
+        ctx.fillRect(cr.x, cr.y, cr.w, cr.h); ctx.strokeRect(cr.x, cr.y, cr.w, cr.h);
+        ctx.beginPath(); ctx.moveTo(cr.x + 3, cr.y + 3); ctx.lineTo(cr.x + cr.w - 3, cr.y + cr.h - 3);
+        ctx.moveTo(cr.x + cr.w - 3, cr.y + 3); ctx.lineTo(cr.x + 3, cr.y + cr.h - 3); ctx.stroke();
+        if (cr.drop === 'chrono') { ctx.fillStyle = '#2cf3e9'; ctx.fillRect(cr.x + cr.w * 0.5 - 4, cr.y + 4, 8, 4); }
+      }
+      // Bouncing crate splinters
+      for (const sp of this.splinters) {
+        ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate(sp.angle);
+        ctx.fillStyle = '#8b5d38'; ctx.fillRect(-sp.w * 0.5, -sp.h * 0.5, sp.w, sp.h); ctx.restore();
+      }
+      // Steam vent grates
+      for (const v of this.vents) {
+        ctx.fillStyle = '#1f283a'; ctx.fillRect(v.x - 18, v.y - 3, 36, 6);
+        ctx.fillStyle = '#6ec9ff'; for (let gx = -12; gx <= 12; gx += 8) ctx.fillRect(v.x + gx - 2, v.y - 2, 4, 3);
+      }
+      // Multi-node Verlet dangling power cables!
+      ctx.save(); ctx.strokeStyle = '#202b40'; ctx.lineWidth = 2.6;
+      for (const cb of this.cables) {
+        ctx.beginPath();
+        cb.pts.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+        ctx.stroke();
+      }
+      ctx.restore();
+      // Rain puddle splash ripples on wet floor
+      ctx.save(); ctx.strokeStyle = 'rgba(200,240,255,0.34)'; ctx.lineWidth = 1.2;
+      for (const rp of this.puddleRipples) {
+        ctx.globalAlpha = Math.max(0, rp.life * 2.4);
+        ctx.beginPath(); ctx.ellipse(rp.x, FLOOR + 2, rp.r, rp.r * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
       for (const pr of this.props) {
         if (pr.taken) continue;
         const bob = Math.sin(this.time * 4 + pr.id) * 3;

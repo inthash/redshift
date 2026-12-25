@@ -92,6 +92,20 @@
       barrels: [
         { x: 660, y: FLOOR }
       ],
+      crates: [
+        { x: 300, y: FLOOR, drop: 'bottle' },
+        { x: 585, y: 540,   drop: 'chrono' },
+        { x: 960, y: FLOOR, drop: 'knife' }
+      ],
+      cables: [
+        { x1: 120, y1: 32, x2: 470, y2: 32, sag: 56 },
+        { x1: 498, y1: 32, x2: 908, y2: 32, sag: 74 },
+        { x1: 918, y1: 32, x2: 1252, y2: 32, sag: 52 }
+      ],
+      vents: [
+        { x: 240, y: FLOOR },
+        { x: 760, y: FLOOR }
+      ],
       props: [
         { x: 240, y: 540, type: 'bottle' },
         { x: 820, y: 430, type: 'knife' }
@@ -145,6 +159,18 @@
       barrels: [
         { x: 430, y: FLOOR },
         { x: 900, y: 420 }
+      ],
+      crates: [
+        { x: 260, y: FLOOR, drop: 'cleaver' },
+        { x: 860, y: FLOOR, drop: 'chrono' }
+      ],
+      cables: [
+        { x1: 60, y1: 32, x2: 620, y2: 32, sag: 64 },
+        { x1: 644, y1: 32, x2: 1220, y2: 32, sag: 68 }
+      ],
+      vents: [
+        { x: 540, y: FLOOR },
+        { x: 1080, y: FLOOR }
       ],
       lasers: [
         { x: 710, y: 444, w: 6, h: 208, period: 3.0, offset: 0.2, onRatio: 0.56 }
@@ -284,6 +310,17 @@
         { x: 520, y: FLOOR },
         { x: 1060, y: FLOOR }
       ],
+      crates: [
+        { x: 200, y: FLOOR, drop: 'bottle' },
+        { x: 700, y: FLOOR, drop: 'chrono' }
+      ],
+      cables: [
+        { x1: 40, y1: 32, x2: 380, y2: 32, sag: 58 },
+        { x1: 406, y1: 32, x2: 840, y2: 32, sag: 78 }
+      ],
+      vents: [
+        { x: 310, y: FLOOR }
+      ],
       lasers: [
         { x: 750, y: 410, w: 6, h: 242, period: 2.5, offset: 0, onRatio: 0.52 }
       ],
@@ -347,6 +384,18 @@
         { x: 320, y: FLOOR },
         { x: 820, y: FLOOR },
         { x: 860, y: 370 }
+      ],
+      crates: [
+        { x: 190, y: FLOOR, drop: 'cleaver' },
+        { x: 560, y: 520,   drop: 'chrono' }
+      ],
+      cables: [
+        { x1: 40, y1: 32, x2: 460, y2: 32, sag: 62 },
+        { x1: 666, y1: 32, x2: 1220, y2: 32, sag: 70 }
+      ],
+      vents: [
+        { x: 390, y: FLOOR },
+        { x: 1050, y: FLOOR }
       ],
       lasers: [
         { x: 740, y: 394, w: 6, h: 258, period: 2.3, offset: 0.4, onRatio: 0.55 },
@@ -499,6 +548,10 @@
       barrels: [
         { x: 580, y: FLOOR },
         { x: 1000, y: FLOOR }
+      ],
+      crates: [
+        { x: 260, y: FLOOR, drop: 'vial' },
+        { x: 700, y: FLOOR, drop: 'chrono' }
       ],
       lasers: [
         { x: 740, y: 395, w: 6, h: 257, period: 2.0, offset: 0.1, onRatio: 0.48 }

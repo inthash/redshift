@@ -62,6 +62,24 @@ namespace Redshift.Editor
             AssetDatabase.Refresh();
             Debug.Log("[REDSHIFT] Scene, Volume Profile, and Build Settings created successfully.");
         }
+
+        [MenuItem("REDSHIFT/Build Windows Executable")]
+        public static void BuildWindowsExe()
+        {
+            BuildAll();
+            Directory.CreateDirectory(@"D:\New\RedshiftBuild");
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/RedshiftMain.unity" },
+                locationPathName = @"D:\New\RedshiftBuild\REDSHIFT.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(opts);
+            Debug.Log($"[REDSHIFT] Windows build result: {report.summary.result} ({report.summary.totalSize / (1024 * 1024)} MB)");
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
     }
 }
 #endif

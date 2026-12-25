@@ -187,6 +187,8 @@ namespace Redshift
                 if (!d.broken && Vector2.Distance(Center, d.rect.center) < 1.35f) SlamDoor(d);
             foreach (var g in _gm.GlassPanes)
                 if (!g.broken && Vector2.Distance(Center, g.rect.center) < 1.5f) { g.broken = true; g.go.SetActive(false); _gm.SpawnGlassShards(g.rect.center, dir.x >= 0 ? 1f : -1f); }
+            foreach (var cr in _gm.Crates)
+                if (cr.Alive && Vector2.Distance(Center, cr.Bounds.center) < 1.45f) cr.Smash(dir.x >= 0 ? 1f : -1f);
             foreach (var br in _gm.Barrels)
                 if (br.alive && Vector2.Distance(Center, br.pos) < 1.45f) ExplodeBarrel(br);
 
