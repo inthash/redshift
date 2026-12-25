@@ -231,7 +231,7 @@
     }
 
     lineOfSight(x1, y1, x2, y2) {
-      const steps = 16;
+      const steps = Math.max(16, Math.ceil(RZ.dist(x1, y1, x2, y2) / 8));
       const blockers = this.getBlockingRects(true);
       for (let i = 1; i < steps; i++) {
         const px = x1 + ((x2 - x1) * i) / steps;
