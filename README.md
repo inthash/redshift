@@ -1,6 +1,12 @@
 # REDSHIFT // SL-09
 
+![REDSHIFT Title Screen](docs/title.png)
+
 A *Katana ZERO*-inspired neo-noir 2D action-narrative game featuring:
+
+| Neon Transit (`TAPE 01`) | Dr. Mercer (`SESSION 01`) | Zero Hour (`FINAL BOSS`) |
+| :---: | :---: | :---: |
+| ![Tape 01](docs/tape01.png) | ![Session 01](docs/session01.png) | ![Final Boss](docs/clinic_boss.png) |
 
 - **One-hit-kill katana combat** with aimed directional lunge slashes, generous **bullet deflection**, **parry clashes**, dodge roll i-frames, wall-slide/wall-jump, kickable doors, shatterable glass, timed lasers, chain-exploding barrels, and throwable props.
 - **REDSHIFT (`SL-09`) slow-motion** with real-time visual dilation & live audio low-pass filter/pitch drag.
