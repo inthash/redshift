@@ -36,26 +36,45 @@ namespace Redshift
             Pos = new Vector2(spawnBottomLeft.x + W * 0.5f, spawnBottomLeft.y);
             transform.position = Pos;
 
-            var body = _gm.MakeRect("KaiBody", 0, 0, W, H * 0.78f, Palette.Abyss, 6);
+            // Grounded contact shadow + subtle hero spotlight ring for instant readability!
+            var shadow = _gm.MakeRect("KaiShadow", 0, 0, 0.72f, 0.14f, Palette.WithAlpha(Palette.Abyss, 0.55f), 4, RuntimeSprites.Circle);
+            shadow.transform.SetParent(transform, false);
+            shadow.transform.localPosition = new Vector3(0, 0.02f, 0);
+            var aura = _gm.MakeRect("KaiAura", 0, 0, 2.2f, 2.2f, Palette.WithAlpha(Palette.RimCyan, 0.16f), 4, RuntimeSprites.SoftGlow);
+            aura.transform.SetParent(transform, false);
+            aura.transform.localPosition = new Vector3(0, H * 0.6f, 0);
+
+            var bodyRim = _gm.MakeRect("KaiRim", 0, 0, W * 1.38f, H * 0.88f, Palette.RimCyan, 5);
+            bodyRim.transform.SetParent(transform, false);
+            bodyRim.transform.localPosition = new Vector3(0, H * 0.44f, 0);
+
+            var body = _gm.MakeRect("KaiBody", 0, 0, W * 1.24f, H * 0.84f, Palette.Hex("#181E30"), 6);
             body.transform.SetParent(transform, false);
-            body.transform.localPosition = new Vector3(0, H * 0.4f, 0);
+            body.transform.localPosition = new Vector3(0, H * 0.44f, 0);
             _bodySr = body.GetComponent<SpriteRenderer>();
 
-            var head = _gm.MakeRect("KaiHead", 0, 0, 0.32f, 0.30f, Palette.Abyss, 7, RuntimeSprites.Circle);
-            head.transform.SetParent(transform, false);
-            head.transform.localPosition = new Vector3(0, H * 0.86f, 0);
+            var scarfKnot = _gm.MakeRect("ScarfKnot", 0, 0, W * 1.3f, 0.14f, Palette.BloodCrimson, 7);
+            scarfKnot.transform.SetParent(transform, false);
+            scarfKnot.transform.localPosition = new Vector3(0, H * 0.78f, 0);
 
-            var eye = _gm.MakeRect("KaiEye", 0, 0, 0.12f, 0.05f, Palette.RimCyan, 8);
+            var head = _gm.MakeRect("KaiHead", 0, 0, 0.38f, 0.36f, Palette.Hex("#181E30"), 7, RuntimeSprites.Circle);
+            head.transform.SetParent(transform, false);
+            head.transform.localPosition = new Vector3(0, H * 0.96f, 0);
+
+            var eye = _gm.MakeRect("KaiEye", 0, 0, 0.15f, 0.06f, Palette.RimCyan, 8);
             eye.transform.SetParent(transform, false);
-            eye.transform.localPosition = new Vector3(0.09f, H * 0.86f, 0);
+            eye.transform.localPosition = new Vector3(0.10f, H * 0.96f, 0);
             _eyeSr = eye.GetComponent<SpriteRenderer>();
 
             _bladePivot = new GameObject("Blade").transform;
             _bladePivot.SetParent(transform, false);
-            _bladePivot.localPosition = new Vector3(0, H * 0.48f, 0);
-            var blade = _gm.MakeRect("Katana", 0, 0, 0.85f, 0.05f, Palette.PureWhite, 8);
+            _bladePivot.localPosition = new Vector3(0, H * 0.50f, 0);
+            var tsuba = _gm.MakeRect("Guard", 0, 0, 0.06f, 0.22f, Palette.SodiumAmber, 8);
+            tsuba.transform.SetParent(_bladePivot, false);
+            tsuba.transform.localPosition = new Vector3(0.08f, 0, 0);
+            var blade = _gm.MakeRect("Katana", 0, 0, 1.05f, 0.065f, Palette.PureWhite, 8);
             blade.transform.SetParent(_bladePivot, false);
-            blade.transform.localPosition = new Vector3(0.42f, 0, 0);
+            blade.transform.localPosition = new Vector3(0.60f, 0, 0);
 
             // Flowing crimson scarf LineRenderer
             var scGo = new GameObject("CrimsonScarf");

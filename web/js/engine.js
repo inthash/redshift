@@ -1456,7 +1456,7 @@
     }
 
     // ---------- RENDER ----------
-    render() {
+    render(input) {
       const ctx = this.ctx;
       if (!this.level) return;
       const pal = RZ.PALETTES[this.level.palette || 'transit'];
@@ -1478,41 +1478,62 @@
       // 2. Persistent decal layer (blood splatters, scorch craters, glass shards)
       ctx.drawImage(this.decalCanvas, 0, 0);
 
-      // 3. Solid architecture & one-way platforms
+      // 3. Solid architecture & riveted one-way catwalks (crisp figure/ground separation!)
       for (const s of this.solids) {
         ctx.fillStyle = s.kind === 'floor' ? pal.floor : pal.wall;
         ctx.fillRect(s.x, s.y, s.w, s.h);
-        ctx.fillStyle = pal.wallEdge;
-        ctx.fillRect(s.x, s.y, s.w, 3);
+        // Subtle inner concrete bevel
+        ctx.strokeStyle = lightMode ? 'rgba(40,32,36,0.28)' : 'rgba(180,210,255,0.12)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w - 1, s.h - 1);
+        // Crisp bright lit walking edge!
+        ctx.fillStyle = s.kind === 'floor' ? pal.accent : pal.wallEdge;
+        ctx.fillRect(s.x, s.y, s.w, s.kind === 'floor' ? 4 : 3);
       }
       for (const o of this.oneWays) {
-        ctx.fillStyle = lightMode ? '#2b2530' : '#283146';
-        ctx.fillRect(o.x, o.y, o.w, 8);
+        ctx.fillStyle = lightMode ? '#2b2430' : '#1b2438';
+        ctx.fillRect(o.x, o.y, o.w, 12);
+        // Cross-bracing steel girder lines
+        ctx.strokeStyle = lightMode ? 'rgba(255,255,255,0.2)' : 'rgba(155,205,245,0.26)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let gx = o.x + 8; gx < o.x + o.w - 10; gx += 18) {
+          ctx.moveTo(gx, o.y + 3); ctx.lineTo(gx + 12, o.y + 11);
+        }
+        ctx.stroke();
         ctx.fillStyle = pal.accent;
-        ctx.fillRect(o.x, o.y, o.w, 2);
+        ctx.fillRect(o.x, o.y, o.w, 3);
       }
 
-      // 4. Doors
+      // 4. Kickable doors with crisp frame & lock keypad
       for (const d of this.doors) {
         if (d.broken) {
-          ctx.fillStyle = 'rgba(130,90,60,0.45)';
-          ctx.fillRect(d.x + d.openDir * 14, d.y + d.h - 10, 42, 8);
+          ctx.fillStyle = 'rgba(150,104,68,0.52)';
+          ctx.fillRect(d.x + d.openDir * 14, d.y + d.h - 10, 44, 8);
           continue;
         }
-        ctx.fillStyle = lightMode ? '#52404a' : '#6b4228';
+        ctx.fillStyle = lightMode ? '#5b3f4a' : '#7a4a2b';
+        ctx.strokeStyle = '#ffbe40';
+        ctx.lineWidth = 2;
         ctx.fillRect(d.x, d.y, d.w, d.h);
-        ctx.fillStyle = '#ffbe40';
-        ctx.fillRect(d.x + 3, d.y + d.h * 0.5, d.w - 6, 4);
+        ctx.strokeRect(d.x, d.y, d.w, d.h);
+        ctx.fillStyle = '#46ffd0';
+        ctx.fillRect(d.x + 4, d.y + d.h * 0.48, d.w - 8, 6);
       }
 
-      // 5. Shatterable glass panes
+      // 5. Shatterable glass panes with bright diagonal sheen
       for (const g of this.glass) {
         if (g.broken) continue;
-        ctx.fillStyle = lightMode ? 'rgba(40,140,190,0.22)' : 'rgba(145,235,255,0.26)';
+        ctx.fillStyle = lightMode ? 'rgba(50,150,205,0.24)' : 'rgba(130,225,255,0.22)';
         ctx.fillRect(g.x, g.y, g.w, g.h);
-        ctx.strokeStyle = 'rgba(220,250,255,0.75)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = lightMode ? 'rgba(20,90,140,0.68)' : 'rgba(205,248,255,0.85)';
+        ctx.lineWidth = 1.6;
         ctx.strokeRect(g.x, g.y, g.w, g.h);
+        // Diagonal gleam stripes
+        ctx.fillStyle = 'rgba(255,255,255,0.34)';
+        for (let gy = g.y + 18; gy < g.y + g.h - 20; gy += 56) {
+          ctx.fillRect(g.x + 2, gy, g.w - 4, 10);
+        }
       }
 
       // 6. Lasers
@@ -1699,6 +1720,28 @@
       // VHS tracking artifacts during rewind / replay
       if (isReplay) {
         this.replay.drawVHSArtifacts(ctx, this.time, this.replay.mode === 'rewind');
+      } else if (input && !this.level.hub) {
+        // Crisp Katana ZERO live aim reticle & slash direction indicator
+        const mx = input.mouseX, my = input.mouseY;
+        const rc = this.slowmoActive ? '#ff2952' : '#2cf3e9';
+        ctx.save();
+        ctx.strokeStyle = rc;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx - 17, my); ctx.lineTo(mx - 7, my);
+        ctx.moveTo(mx + 7, my); ctx.lineTo(mx + 17, my);
+        ctx.moveTo(mx, my - 17); ctx.lineTo(mx, my - 7);
+        ctx.moveTo(mx, my + 7); ctx.lineTo(mx, my + 17);
+        ctx.stroke();
+        // Faint dashed aim line from Kai toward cursor
+        const px = this.player.x + this.player.w * 0.5;
+        const py = this.player.y + this.player.h * 0.45;
+        const ang = Math.atan2(my - py, mx - px);
+        ctx.globalAlpha = this.slowmoActive ? 0.55 : 0.25;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.moveTo(px + Math.cos(ang) * 28, py + Math.sin(ang) * 28); ctx.lineTo(mx, my); ctx.stroke();
+        ctx.restore();
       }
 
       ctx.restore();

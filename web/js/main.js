@@ -526,7 +526,7 @@
         engine.restartRoom();
       } else {
         engine.update(realDt, input);
-        engine.render();
+        engine.render(input);
         syncHud();
       }
     } else if (mode === 'paused') {

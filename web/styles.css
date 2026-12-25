@@ -67,12 +67,11 @@ html, body {
   background:
     repeating-linear-gradient(
       to bottom,
-      rgba(0, 0, 0, 0.14) 0px,
-      rgba(0, 0, 0, 0.14) 1px,
+      rgba(0, 0, 0, 0.05) 0px,
+      rgba(0, 0, 0, 0.05) 1px,
       transparent 1px,
-      transparent 3px
-    ),
-    radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.36) 100%);
+      transparent 4px
+    );
 }
 
 #vignette-overlay {
@@ -80,7 +79,7 @@ html, body {
   inset: 0;
   pointer-events: none;
   z-index: 15;
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(4, 2, 10, 0.55) 100%);
+  background: radial-gradient(ellipse at center, transparent 66%, rgba(4, 2, 10, 0.34) 100%);
 }
 
 #slowmo-overlay {
@@ -455,19 +454,20 @@ html, body {
   padding: 16px 20px;
 }
 
+#portrait-canvas {
+  width: 152px;
+  height: 172px;
+  background: #100e1c;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 0 22px rgba(0, 0, 0, 0.55);
+}
+
 .dlg-portrait-wrap {
-  flex: 0 0 136px;
+  flex: 0 0 152px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-}
-
-#portrait-canvas {
-  width: 136px;
-  height: 156px;
-  background: #0d0b18;
-  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 #dlg-speaker-tag {
