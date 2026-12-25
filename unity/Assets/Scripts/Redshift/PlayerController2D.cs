@@ -62,7 +62,7 @@ namespace Redshift
             _scarf = scGo.AddComponent<LineRenderer>();
             _scarf.positionCount = _scarfPts.Length;
             _scarf.startWidth = 0.13f; _scarf.endWidth = 0.02f;
-            _scarf.material = new Material(Shader.Find("Sprites/Default"));
+            _scarf.material = RuntimeSprites.LineMaterial;
             _scarf.startColor = Palette.BloodCrimson; _scarf.endColor = Palette.BloodDark;
             _scarf.sortingOrder = 5;
             for (int i = 0; i < _scarfPts.Length; i++) _scarfPts[i] = Pos + new Vector2(-i * 0.12f, H * 0.72f);

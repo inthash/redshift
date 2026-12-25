@@ -38,11 +38,16 @@ namespace Redshift.Editor
             var tone = profile.Add<Tonemapping>(true); tone.mode.value = TonemappingMode.ACES;
             var vig = profile.Add<Vignette>(true); vig.intensity.value = 0.28f; vig.color.value = Palette.Abyss;
             var chr = profile.Add<ChromaticAberration>(true); chr.intensity.value = 0.04f;
-            AssetDatabase.CreateAsset(profile, "Assets/Scenes/RedshiftVolumeProfile.asset");
+            const string volPath = "Assets/Scenes/RedshiftVolumeProfile.asset";
+            if (AssetDatabase.LoadAssetAtPath<Object>(volPath) != null) AssetDatabase.DeleteAsset(volPath);
+            AssetDatabase.CreateAsset(profile, volPath);
             vol.sharedProfile = profile;
 
             // GameManager bootstrapper (spawns Audio, UI, Levels, Bosses, Dialogue!)
-            new GameObject("REDSHIFT_GameManager").AddComponent<GameManager>();
+            var gmGo = new GameObject("REDSHIFT_GameManager");
+            var gm = gmGo.AddComponent<GameManager>();
+            var ms = MonoScript.FromMonoBehaviour(gm);
+            Debug.Log($"[REDSHIFT] GameManager MonoScript path: {(ms != null ? AssetDatabase.GetAssetPath(ms) : "NULL")}");
 
             const string scenePath = "Assets/Scenes/RedshiftMain.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -67,13 +72,19 @@ namespace Redshift.Editor
         public static void BuildWindowsExe()
         {
             BuildAll();
-            Directory.CreateDirectory(@"D:\New\RedshiftBuild");
+            const string outDir = @"D:\New\RedshiftBuild";
+            if (Directory.Exists(outDir))
+            {
+                try { Directory.Delete(outDir, true); }
+                catch (System.Exception ex) { Debug.LogWarning($"[REDSHIFT] Could not clean build dir: {ex.Message}"); }
+            }
+            Directory.CreateDirectory(outDir);
             var opts = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/RedshiftMain.unity" },
-                locationPathName = @"D:\New\RedshiftBuild\REDSHIFT.exe",
+                locationPathName = Path.Combine(outDir, "REDSHIFT.exe"),
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None
+                options = BuildOptions.CleanBuildCache
             };
             var report = BuildPipeline.BuildPlayer(opts);
             Debug.Log($"[REDSHIFT] Windows build result: {report.summary.result} ({report.summary.totalSize / (1024 * 1024)} MB)");

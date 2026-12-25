@@ -94,7 +94,7 @@ namespace Redshift
             Angle = startAngle;
             _cord = gameObject.AddComponent<LineRenderer>();
             _cord.positionCount = 2; _cord.startWidth = 0.03f; _cord.endWidth = 0.03f;
-            _cord.material = new Material(Shader.Find("Sprites/Default"));
+            _cord.material = RuntimeSprites.LineMaterial;
             _cord.startColor = Palette.SlateEdge; _cord.endColor = Palette.SlateEdge;
             _cord.sortingOrder = -4;
 

@@ -68,7 +68,7 @@ namespace Redshift
             _lr = gameObject.AddComponent<LineRenderer>();
             _lr.positionCount = _nodes.Length;
             _lr.startWidth = 0.035f; _lr.endWidth = 0.035f;
-            _lr.material = new Material(Shader.Find("Sprites/Default"));
+            _lr.material = RuntimeSprites.LineMaterial;
             _lr.startColor = Palette.SlateEdge; _lr.endColor = Palette.SlateEdge;
             _lr.sortingOrder = -3;
         }

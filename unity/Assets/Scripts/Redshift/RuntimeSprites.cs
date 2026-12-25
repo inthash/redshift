@@ -11,7 +11,31 @@ namespace Redshift
         private static Sprite _glow;
         private static Sprite _slashArc;
         private static Sprite _crane;
+        private static Material _lineMat;
         private static readonly Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>();
+
+        public static Material LineMaterial
+        {
+            get
+            {
+                if (_lineMat != null) return _lineMat;
+                var sh = Shader.Find("Sprites/Default")
+                      ?? Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")
+                      ?? Shader.Find("UI/Default")
+                      ?? Shader.Find("Unlit/Color");
+                if (sh != null)
+                {
+                    _lineMat = new Material(sh);
+                }
+                else
+                {
+                    var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                    if (rp != null && rp.default2DMaterial != null) _lineMat = new Material(rp.default2DMaterial);
+                    else if (rp != null && rp.defaultMaterial != null) _lineMat = new Material(rp.defaultMaterial);
+                }
+                return _lineMat;
+            }
+        }
 
         public static Sprite White
         {

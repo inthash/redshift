@@ -76,7 +76,7 @@ namespace Redshift
             var lgo = new GameObject("LaserSight"); lgo.transform.SetParent(transform, false);
             _laser = lgo.AddComponent<LineRenderer>();
             _laser.positionCount = 2; _laser.startWidth = 0.035f; _laser.endWidth = 0.025f;
-            _laser.material = new Material(Shader.Find("Sprites/Default"));
+            _laser.material = RuntimeSprites.LineMaterial;
             _laser.startColor = Palette.BloodCrimson; _laser.endColor = Palette.BloodCrimson;
             _laser.sortingOrder = 4; _laser.enabled = false;
 
